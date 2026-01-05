@@ -38,7 +38,9 @@ export function LogsPage() {
       <div>
         <h1 className="text-2xl font-bold">Logs</h1>
         <p className="text-muted-foreground mt-1">
-          {projectName ? `Viewing logs for ${projectName}` : "Real-time log stream"}
+          {projectName
+            ? `Viewing logs for ${projectName}`
+            : "Real-time log stream"}
         </p>
       </div>
 
@@ -59,7 +61,10 @@ export function LogsPage() {
             .onWaiting(() => (
               <div className="space-y-3">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="animate-pulse border-b border-border pb-3">
+                  <div
+                    key={i}
+                    className="animate-pulse border-b border-border pb-3"
+                  >
                     <div className="h-3 bg-muted rounded w-32 mb-2" />
                     <div className="h-4 bg-muted rounded w-3/4" />
                   </div>
