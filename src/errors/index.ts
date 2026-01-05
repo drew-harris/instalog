@@ -1,0 +1,134 @@
+import { Data, Schema } from "effect";
+
+// Interface that all Elysia-compatible errors must implement
+export interface ElysiaError {
+  readonly _tag: string;
+  readonly status: number;
+  readonly message: string;
+  toResponse(): { error: string; message: string; [key: string]: unknown };
+}
+
+// Type guard
+export const isElysiaError = (e: unknown): e is ElysiaError =>
+  typeof e === "object" &&
+  e !== null &&
+  "status" in e &&
+  "toResponse" in e &&
+  typeof (e as ElysiaError).toResponse === "function";
+
+// Common errors with built-in HTTP status mapping
+
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()(
+  "NotFoundError",
+  {
+    resource: Schema.String,
+    id: Schema.String,
+  },
+) {
+  readonly status = 404;
+  override get message() {
+    return `${this.resource} with id ${this.id} not found`;
+  }
+  toResponse() {
+    return {
+      error: "NOT_FOUND",
+      message: this.message,
+      resource: this.resource,
+      id: this.id,
+    };
+  }
+}
+
+export class UnauthorizedError extends Schema.TaggedError<UnauthorizedError>()(
+  "UnauthorizedError",
+  {
+    reason: Schema.optionalWith(Schema.String, {
+      default: () => "Unauthorized",
+    }),
+  },
+) {
+  readonly status = 401;
+  override get message() {
+    return this.reason;
+  }
+  toResponse() {
+    return {
+      error: "UNAUTHORIZED",
+      message: this.message,
+    };
+  }
+}
+
+export class ForbiddenError extends Schema.TaggedError<ForbiddenError>()(
+  "ForbiddenError",
+  {
+    reason: Schema.optionalWith(Schema.String, { default: () => "Forbidden" }),
+  },
+) {
+  readonly status = 403;
+  override get message() {
+    return this.reason;
+  }
+  toResponse() {
+    return {
+      error: "FORBIDDEN",
+      message: this.message,
+    };
+  }
+}
+
+export class BadRequestError extends Schema.TaggedError<BadRequestError>()(
+  "BadRequestError",
+  {
+    message: Schema.String,
+  },
+) {
+  readonly status = 400;
+  toResponse() {
+    return {
+      error: "BAD_REQUEST",
+      message: this.message,
+    };
+  }
+}
+
+export class InternalError extends Schema.TaggedError<InternalError>()(
+  "InternalError",
+  {
+    message: Schema.String,
+  },
+) {
+  readonly status = 500;
+  toResponse() {
+    return {
+      error: "INTERNAL_SERVER_ERROR",
+      message: this.message,
+    };
+  }
+}
+
+// Eden client errors (for frontend API calls)
+
+export class EdenApiError extends Data.TaggedError("EdenApiError")<{
+  readonly status: number | unknown;
+  readonly value: unknown;
+}> {
+  override get message(): string {
+    const val = this.value;
+    if (val && typeof val === "object" && "message" in val) {
+      return String(val.message);
+    }
+    return `API error (status ${this.status})`;
+  }
+}
+
+export class EdenFetchError extends Data.TaggedError("EdenFetchError")<{
+  readonly cause: unknown;
+}> {
+  override get message(): string {
+    if (this.cause instanceof Error) {
+      return `Network error: ${this.cause.message}`;
+    }
+    return "Network error: Failed to fetch";
+  }
+}
