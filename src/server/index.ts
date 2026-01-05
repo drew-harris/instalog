@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { isElysiaError } from "@/errors";
+import { extractEffectError, isElysiaError } from "@/errors";
 import { logger } from "@bogeychan/elysia-logger";
 import { runEffect } from "@/runtime";
 import { Effect } from "effect";
@@ -12,17 +12,18 @@ export const app = new Elysia({ prefix: "/api" })
     }),
   )
   // Global error handler for Effect errors
-  .onError(({ error, set }) => {
-    if (isElysiaError(error)) {
-      set.status = error.status;
-      return error.toResponse();
+  .onError(({ error, status }) => {
+    // Extract underlying error from Effect's FiberFailure wrapper
+    const extracted = extractEffectError(error);
+
+    if (isElysiaError(extracted)) {
+      return status(extracted.status as 400, extracted.toResponse());
     }
     // Fallback for unknown errors
-    set.status = 500;
-    return {
+    return status(500, {
       error: "INTERNAL_SERVER_ERROR",
-      message: error instanceof Error ? error.message : "Unknown error",
-    };
+      message: extracted instanceof Error ? extracted.message : "Unknown error",
+    });
   })
   .get("/test", () =>
     runEffect(

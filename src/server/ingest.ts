@@ -12,9 +12,7 @@ export const ingestRoutes = new Elysia({ prefix: "/ingest" }).post(
         const entry = yield* Schema.decodeUnknown(Ingest.LogEntrySchema)(
           body,
         ).pipe(
-          Effect.mapError(
-            (e) => new BadRequestError({ message: e.message }),
-          ),
+          Effect.mapError((e) => new BadRequestError({ message: e.message })),
         );
         console.log("Received log entry:", entry);
         return { success: true };

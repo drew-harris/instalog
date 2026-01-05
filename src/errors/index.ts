@@ -1,4 +1,4 @@
-import { Data, Schema } from "effect";
+import { Cause, Data, Schema } from "effect";
 
 // Interface that all Elysia-compatible errors must implement
 export interface ElysiaError {
@@ -8,13 +8,41 @@ export interface ElysiaError {
   toResponse(): { error: string; message: string; [key: string]: unknown };
 }
 
-// Type guard
+// Type guard for ElysiaError
 export const isElysiaError = (e: unknown): e is ElysiaError =>
   typeof e === "object" &&
   e !== null &&
   "status" in e &&
   "toResponse" in e &&
   typeof (e as ElysiaError).toResponse === "function";
+
+// Extract the underlying error from Effect's FiberFailure
+// When Effect's runPromise rejects, errors are wrapped in FiberFailure
+export const extractEffectError = (error: unknown): unknown => {
+  // Check if this is an Effect FiberFailure (has [Symbol] cause property)
+  if (
+    error &&
+    typeof error === "object" &&
+    "name" in error &&
+    (error as Error).name === "FiberFailure"
+  ) {
+    // Access the cause - FiberFailure stores it via a symbol
+    // We need to get the first failure from the cause
+    const symbols = Object.getOwnPropertySymbols(error);
+    for (const sym of symbols) {
+      const cause = (error as Record<symbol, unknown>)[sym];
+      if (cause && Cause.isCause(cause)) {
+        // Extract the first failure from the cause
+        const failures = Cause.failures(cause);
+        const first = failures[Symbol.iterator]().next();
+        if (!first.done) {
+          return first.value;
+        }
+      }
+    }
+  }
+  return error;
+};
 
 // Common errors with built-in HTTP status mapping
 
