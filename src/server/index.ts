@@ -4,6 +4,7 @@ import { logger } from "@bogeychan/elysia-logger";
 import { runEffect } from "@/runtime";
 import { Effect } from "effect";
 import { ingestRoutes } from "./ingest";
+import { resetRoutes } from "./reset";
 
 export const app = new Elysia({ prefix: "/api" })
   .use(
@@ -34,6 +35,7 @@ export const app = new Elysia({ prefix: "/api" })
       }),
     ),
   )
-  .use(ingestRoutes);
+  .use(ingestRoutes)
+  .use(resetRoutes);
 
 export type App = typeof app;
