@@ -3,8 +3,6 @@ import index from "./index.html";
 import { Log } from "./logging";
 import { app } from "./server";
 import { runtime } from "./runtime";
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
-import { db } from "./db";
 
 const server = serve({
   routes: {
@@ -18,10 +16,6 @@ const server = serve({
     hmr: true,
     console: true,
   },
-});
-
-migrate(db, {
-  migrationsFolder: "./drizzle",
 });
 
 // Graceful shutdown - dispose Effect runtime

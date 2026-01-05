@@ -1,9 +1,9 @@
 import { Elysia } from "elysia";
-import { auth } from "../auth";
-import { adminRoutes } from "./adminRoutes";
-import { meRoute } from "./meRoute";
 import { isElysiaError } from "@/errors";
 import { logger } from "@bogeychan/elysia-logger";
+import { runEffect } from "@/runtime";
+import { Effect } from "effect";
+import { ingestRoutes } from "./ingest";
 
 export const app = new Elysia({ prefix: "/api" })
   .use(
@@ -24,9 +24,13 @@ export const app = new Elysia({ prefix: "/api" })
       message: error instanceof Error ? error.message : "Unknown error",
     };
   })
-  // Mount better-auth handler at /api/auth
-  .mount("/auth", auth.handler)
-  .use(meRoute)
-  .use(adminRoutes);
+  .get("/test", () =>
+    runEffect(
+      Effect.succeed({
+        hi: "working",
+      }),
+    ),
+  )
+  .use(ingestRoutes);
 
 export type App = typeof app;
