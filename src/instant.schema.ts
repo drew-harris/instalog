@@ -19,9 +19,9 @@ const _schema = i.schema({
       metadata: i.json().optional(),
     }),
     projects: i.entity({
-      name: i.string(),
+      name: i.string().indexed(),
       apiKey: i.string().unique().indexed(),
-      createdAt: i.number(),
+      createdAt: i.number().indexed(),
     }),
   },
   links: {
