@@ -19,12 +19,13 @@ export const isElysiaError = (e: unknown): e is ElysiaError =>
 // Extract the underlying error from Effect's FiberFailure
 // When Effect's runPromise rejects, errors are wrapped in FiberFailure
 export const extractEffectError = (error: unknown): unknown => {
-  // Check if this is an Effect FiberFailure (has [Symbol] cause property)
+  // Check if this is an Effect FiberFailure (name starts with "(FiberFailure)")
   if (
     error &&
     typeof error === "object" &&
     "name" in error &&
-    (error as Error).name === "FiberFailure"
+    typeof (error as Error).name === "string" &&
+    (error as Error).name.startsWith("(FiberFailure)")
   ) {
     // Access the cause - FiberFailure stores it via a symbol
     // We need to get the first failure from the cause

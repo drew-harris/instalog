@@ -13,8 +13,30 @@ const _schema = i.schema({
       imageURL: i.string().optional(),
       type: i.string().optional(),
     }),
+    logs: i.entity({
+      message: i.string(),
+      timestamp: i.number().indexed(),
+      metadata: i.json().optional(),
+    }),
+    projects: i.entity({
+      name: i.string(),
+      apiKey: i.string().unique().indexed(),
+      createdAt: i.number(),
+    }),
   },
   links: {
+    projectLogs: {
+      forward: {
+        on: "projects",
+        has: "many",
+        label: "logs",
+      },
+      reverse: {
+        on: "logs",
+        has: "one",
+        label: "project",
+      },
+    },
     $usersLinkedPrimaryUser: {
       forward: {
         on: "$users",

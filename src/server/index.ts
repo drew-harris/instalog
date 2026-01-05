@@ -12,18 +12,20 @@ export const app = new Elysia({ prefix: "/api" })
     }),
   )
   // Global error handler for Effect errors
-  .onError(({ error, status }) => {
+  .onError(({ error, set }) => {
     // Extract underlying error from Effect's FiberFailure wrapper
     const extracted = extractEffectError(error);
 
     if (isElysiaError(extracted)) {
-      return status(extracted.status as 400, extracted.toResponse());
+      set.status = extracted.status;
+      return extracted.toResponse();
     }
     // Fallback for unknown errors
-    return status(500, {
+    set.status = 500;
+    return {
       error: "INTERNAL_SERVER_ERROR",
       message: extracted instanceof Error ? extracted.message : "Unknown error",
-    });
+    };
   })
   .get("/test", () =>
     runEffect(

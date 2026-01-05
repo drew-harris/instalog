@@ -1,19 +1,55 @@
 import { init } from "@instantdb/admin";
-import { Config, Context, Effect, Layer } from "effect";
+import { Config, Context, Effect, Layer as EffectLayer, Schema } from "effect";
+import appSchema from "@/instant.schema";
 
-class Instant extends Context.Tag("instalog/lib/instant")<
-  Instant,
-  ReturnType<typeof init>
->() {}
+type InstantAdmin = ReturnType<typeof init<typeof appSchema>>;
 
-export const InstantLive = Layer.effect(
-  Instant,
-  Effect.gen(function* () {
-    const appId = yield* Config.string("INSTANT_APP_ID");
-    const adminToken = yield* Config.string("INSTANT_APP_ADMIN_TOKEN");
-    return init({
-      appId: appId,
-      adminToken: adminToken,
+export namespace Instant {
+  export class Client extends Context.Tag("instalog/Instant")<
+    Client,
+    InstantAdmin
+  >() {}
+
+  export class Error extends Schema.TaggedError<Error>("InstantError")(
+    "InstantError",
+    {
+      message: Schema.String,
+      originalError: Schema.Unknown,
+    },
+  ) {
+    readonly status = 500;
+    toResponse() {
+      return {
+        error: "INSTANT_ERROR",
+        message: this.message,
+      };
+    }
+  }
+
+  export const use = Effect.fn("Instant.use")(function* <T>(
+    fn: (db: InstantAdmin) => Promise<T>,
+  ) {
+    const db = yield* Client;
+    return yield* Effect.tryPromise({
+      try: () => fn(db),
+      catch: (error) =>
+        new Error({
+          originalError: error,
+          message: error instanceof Error ? error.message : "InstantDB error",
+        }),
     });
-  }),
-);
+  });
+
+  export const Layer = EffectLayer.effect(
+    Client,
+    Effect.gen(function* () {
+      const appId = yield* Config.string("INSTANT_APP_ID");
+      const adminToken = yield* Config.string("INSTANT_APP_ADMIN_TOKEN");
+      return init({
+        appId: appId,
+        adminToken: adminToken,
+        schema: appSchema,
+      });
+    }),
+  );
+}
