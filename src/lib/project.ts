@@ -57,7 +57,11 @@ const lookupProject = (apiKey: string) =>
 // The lookup happens lazily when the Project tag is yielded
 export const makeProjectLayer = (
   apiKey: string | undefined,
-): Layer.Layer<Project, ProjectNotFoundError | Instant.Error, Instant.Client> =>
+): Layer.Layer<
+  Project,
+  ProjectNotFoundError | Instant.InstantError,
+  Instant.Client
+> =>
   Layer.effect(
     Project,
     apiKey

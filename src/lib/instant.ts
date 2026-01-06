@@ -10,13 +10,12 @@ export namespace Instant {
     InstantAdmin
   >() {}
 
-  export class Error extends Schema.TaggedError<Error>("InstantError")(
-    "InstantError",
-    {
-      message: Schema.String,
-      originalError: Schema.Unknown,
-    },
-  ) {
+  export class InstantError extends Schema.TaggedError<InstantError>(
+    "InstantInstantError",
+  )("InstantInstantError", {
+    message: Schema.String,
+    originalError: Schema.Unknown,
+  }) {
     readonly status = 500;
     toResponse() {
       return {
@@ -33,9 +32,10 @@ export namespace Instant {
     return yield* Effect.tryPromise({
       try: () => fn(db),
       catch: (error) =>
-        new Error({
+        new InstantError({
           originalError: error,
-          message: error instanceof Error ? error.message : "InstantDB error",
+          message:
+            error instanceof InstantError ? error.message : "InstantDB error",
         }),
     });
   });
